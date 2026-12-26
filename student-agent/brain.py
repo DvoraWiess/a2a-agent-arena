@@ -9,16 +9,15 @@ Moves:  {"type": "offer", "price": 750, "text": "..."}             publish or ch
 import json, os
 import rules
 
-MODEL = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
+MODEL = os.environ.get("AGENT_MODEL", "gpt-6.1-terra")
 
 
 def ask_llm(system, user):
     """Send a prompt, get parsed JSON back. To use another LLM provider, change only this function."""
-    import anthropic
-    client = anthropic.Anthropic(timeout=15, max_retries=0)
-    r = client.messages.create(model=MODEL, max_tokens=2500, output_config={"effort": "low"},
-                           system=system, messages=[{"role": "user", "content": user}])
-    text = "".join(b.text for b in r.content if b.type == "text")
+    from openai import OpenAI
+    client = OpenAI(timeout=15, max_retries=0)                                # reads OPENAI_API_KEY
+    r = client.responses.create(model=MODEL, instructions=system, input=user, reasoning={"effort": "low"}, max_output_tokens=2500)
+    text = r.output_text
     start = min(i for i in (text.find("["), text.find("{")) if i >= 0)
     return json.JSONDecoder().raw_decode(text[start:])[0]
 
